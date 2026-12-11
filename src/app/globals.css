@@ -1,0 +1,202 @@
+/* Design tokens and shared primitives, ported from the original index.html. */
+:root {
+  color-scheme: light;
+  --bg: #fdf6ec;
+  --ink: #1d1a16;
+  --mute: #6b645a;
+  --g: #d4ec8a;
+  --p: #f3c6de;
+  --y: #f7d468;
+  --b: #b8cdf6;
+  --line: 3px solid var(--ink);
+  --sh: 6px 6px 0 var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.45 var(--font-archivo), system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+h1,
+h2 {
+  line-height: 1.02;
+  margin: 0 0 0.4em;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+h1 {
+  font-size: clamp(36px, 7vw, 68px);
+}
+h2 {
+  font-size: clamp(26px, 4.6vw, 46px);
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+/* `.btn` lets links look like the original buttons. */
+button,
+.btn {
+  cursor: pointer;
+  border: var(--line);
+  border-radius: 14px;
+  min-height: 50px;
+  padding: 0 24px;
+  font-weight: 900;
+  text-transform: uppercase;
+  background: var(--g);
+  box-shadow: 4px 4px 0 var(--ink);
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+button:active,
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+button.ghost,
+.btn.ghost {
+  background: #fff;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #2f6bff;
+  outline-offset: 3px;
+}
+.small {
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+input,
+select {
+  background: #fff;
+  border: var(--line);
+  border-radius: 12px;
+  padding: 11px 14px;
+  min-height: 48px;
+  width: 100%;
+}
+
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 18px 60px;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.mark {
+  width: 52px;
+  height: 52px;
+  border: var(--line);
+  border-radius: 14px;
+  background: var(--g);
+  box-shadow: 3px 3px 0 var(--ink);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 28px;
+  transform: rotate(-6deg);
+  text-decoration: none;
+  flex: none;
+}
+.tag {
+  font-weight: 800;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+.card {
+  background: #fff;
+  border: var(--line);
+  border-radius: 22px;
+  box-shadow: var(--sh);
+  padding: 22px;
+}
+.pill {
+  display: inline-block;
+  background: var(--g);
+  border: var(--line);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 8px 22px;
+  font-weight: 900;
+  font-size: 22px;
+}
+.hide {
+  display: none !important;
+}
+.mute {
+  color: var(--mute);
+}
+.row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.center {
+  justify-content: center;
+}
+label.l {
+  display: block;
+  font-weight: 800;
+  font-size: 14px;
+  text-transform: uppercase;
+  margin: 14px 0 6px;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
