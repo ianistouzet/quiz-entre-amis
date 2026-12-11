@@ -11,18 +11,22 @@
     "test:db": "vitest run --config vitest.db.config.mts",
     "db:start": "supabase start -x vector,logflare",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript > src/lib/database.types.ts && oxfmt src/lib/database.types.ts"
+    "db:types": "supabase gen types typescript > src/lib/database.types.ts && oxfmt src/lib/database.types.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",

@@ -18,6 +18,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
-    exclude: ["**/*.db.test.ts", "node_modules/**"],
+    exclude: ["**/*.db.test.ts", "tests/e2e/**", "node_modules/**"],
   },
 });

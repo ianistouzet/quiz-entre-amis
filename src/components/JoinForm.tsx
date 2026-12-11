@@ -4,39 +4,48 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
+import { api, ApiError } from "@/lib/client/api";
+import { store } from "@/lib/client/store";
 
-const NAME_KEY = "kq-name"; // same key as the original app, so saved nicknames carry over
-
-export function JoinForm({ lang, t }: { lang: Locale; t: Dictionary["join"] }) {
+export function JoinForm({ lang, t, initialPin }: { lang: Locale; t: Dictionary["join"]; initialPin?: string }) {
   const router = useRouter();
-  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   const pinRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Browser-only values, so they're filled in after hydration.
-    try {
-      const saved = JSON.parse(localStorage.getItem(NAME_KEY) ?? "null");
-      if (typeof saved === "string" && nameRef.current && !nameRef.current.value) nameRef.current.value = saved;
-    } catch {}
+    const saved = store.nickname();
+    if (saved && nameRef.current && !nameRef.current.value) nameRef.current.value = saved;
     // Old QR links look like /#p123456.
     const m = location.hash.match(/^#p(\d{6})$/);
-    if (m && pinRef.current) {
-      pinRef.current.value = m[1];
-      nameRef.current?.focus();
-    }
-  }, []);
+    if (m && pinRef.current) pinRef.current.value = m[1];
+    if (initialPin || m) nameRef.current?.focus();
+  }, [initialPin]);
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const pin = (pinRef.current?.value ?? "").replace(/\D/g, "");
     const name = (nameRef.current?.value ?? "").trim();
-    if (pin.length !== 6) return setError(t.errPin);
-    if (!name) return setError(t.errName);
+    if (pin.length !== 6) return setMessage(t.errPin);
+    if (!name) return setMessage(t.errName);
+
+    store.setNickname(name);
+    setBusy(true);
+    setMessage(t.connecting);
     try {
-      localStorage.setItem(NAME_KEY, JSON.stringify(name));
-    } catch {}
-    router.push(`/${lang}/play/${pin}`);
+      const { gameId, playerToken } = await api.join(pin, name);
+      store.setPlayerToken(gameId, playerToken);
+      router.push(`/${lang}/game/${gameId}`);
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : "";
+      setMessage(
+        code === "game_not_found" ? t.errNotFound : code === "game_full" ? t.errFull : code === "invalid_name" ? t.errName : t.errGeneric,
+      );
+      setBusy(false);
+    }
   }
 
   return (
@@ -52,6 +61,7 @@ export function JoinForm({ lang, t }: { lang: Locale; t: Dictionary["join"] }) {
         maxLength={6}
         autoComplete="off"
         placeholder="000000"
+        defaultValue={initialPin}
         onInput={(e) => {
           e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "");
         }}
@@ -61,9 +71,11 @@ export function JoinForm({ lang, t }: { lang: Locale; t: Dictionary["join"] }) {
         {t.nameLabel}
       </label>
       <input id="i-name" ref={nameRef} maxLength={16} autoComplete="nickname" placeholder={t.namePlaceholder} />
-      <button style={{ width: "100%", marginTop: 20 }}>{t.submit}</button>
+      <button style={{ width: "100%", marginTop: 20 }} disabled={busy}>
+        {t.submit}
+      </button>
       <p className="mute" role="status" style={{ minHeight: "1.5em", margin: "12px 0 0", textAlign: "center" }}>
-        {error}
+        {message}
       </p>
     </form>
   );
