@@ -76,6 +76,7 @@ export type Database = {
           host_token_hash: string;
           id: string;
           locale: string;
+          next_game_id: string | null;
           pin: string;
           question_index: number;
           question_started_at: string | null;
@@ -91,6 +92,7 @@ export type Database = {
           host_token_hash: string;
           id?: string;
           locale?: string;
+          next_game_id?: string | null;
           pin: string;
           question_index?: number;
           question_started_at?: string | null;
@@ -105,6 +107,7 @@ export type Database = {
           host_token_hash?: string;
           id?: string;
           locale?: string;
+          next_game_id?: string | null;
           pin?: string;
           question_index?: number;
           question_started_at?: string | null;
@@ -114,6 +117,13 @@ export type Database = {
           version?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: "games_next_game_id_fkey";
+            columns: ["next_game_id"];
+            isOneToOne: false;
+            referencedRelation: "games";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "games_quiz_id_fkey";
             columns: ["quiz_id"];
@@ -201,7 +211,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      advance_game: { Args: { p_from_qi: number; p_game: string }; Returns: string };
+      answer_grace: { Args: Record<PropertyKey, never>; Returns: string };
+      replay_game: { Args: { p_game: string; p_pin: string }; Returns: string };
+      reveal_question: { Args: { p_game: string; p_qi: number }; Returns: boolean };
+      submit_answer: {
+        Args: { p_choice: number; p_game: string; p_player: string; p_qi: number };
+        Returns: string;
+      };
+      sync_game: { Args: { p_game: string }; Returns: string };
     };
     Enums: {
       [_ in never]: never;

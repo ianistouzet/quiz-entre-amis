@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/database.types";
 import { SAMPLE_QUESTIONS } from "@/lib/quiz";
 import { db } from "@/lib/supabase/server";
@@ -59,6 +59,32 @@ function nextPoke(topic: string) {
   );
   return { ready, received };
 }
+
+/**
+ * Right after `supabase db reset`, Realtime drops broadcasts for a few seconds
+ * while it starts up. Wait until one gets through so tests don't flake. (The app
+ * itself also re-checks periodically, so a missed poke only delays a screen.)
+ */
+async function waitForRealtime(timeoutMs = 30_000) {
+  const game = await makeGame();
+  const until = Date.now() + timeoutMs;
+  for (let i = 0; Date.now() < until; i++) {
+    const channel = browser.channel(`game:${game.id}`);
+    const got = new Promise<boolean>((resolve) => {
+      setTimeout(() => resolve(false), 2000);
+      channel.on("broadcast", { event: "poke" }, () => resolve(true));
+    });
+    await new Promise<void>((resolve) => channel.subscribe((s) => s === "SUBSCRIBED" && resolve()));
+    await db().from("games").update({ question_index: i }).eq("id", game.id);
+    await db().from("games").update({ status: i % 2 ? "lobby" : "board" }).eq("id", game.id);
+    const ok = await got;
+    await browser.removeChannel(channel);
+    if (ok) return;
+  }
+  throw new Error("Realtime never delivered a broadcast");
+}
+
+beforeAll(() => waitForRealtime(), 40_000);
 
 describe("browsers (publishable key) are locked out", () => {
   it.each(["quizzes", "games", "players", "answers"] as const)("cannot read %s", async (table) => {
