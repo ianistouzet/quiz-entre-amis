@@ -6,6 +6,22 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    // Browser code can be served over plain http (e.g. testing on a phone over
+    // Wi-Fi), where secure-only APIs are missing and crash the page.
+    files: ["src/components/**", "src/lib/client/**"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "crypto", property: "randomUUID", message: "Not available on plain-http pages." },
+        { object: "navigator", property: "clipboard", message: "Use copyText() from @/lib/client/copyText." },
+      ],
+    },
+  },
+  {
+    files: ["src/lib/client/copyText.ts"],
+    rules: { "no-restricted-properties": "off" },
+  },
+  {
     rules: {
       // A leading underscore marks a value that is dropped on purpose.
       "@typescript-eslint/no-unused-vars": [

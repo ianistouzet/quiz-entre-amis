@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, type EditableQuiz } from "@/lib/client/api";
+import { copyText } from "@/lib/client/copyText";
 import { resizeImage } from "@/lib/client/resizeImage";
 import { editLink, store } from "@/lib/client/store";
 import type { GameResult } from "@/lib/game/types";
@@ -16,7 +17,10 @@ import s from "./editor.module.css";
 export type EditorT = Pick<Dictionary, "editor" | "quiz" | "results" | "host" | "common">;
 
 type DraftQuestion = Question & { key: string };
-const withKey = (q: Question): DraftQuestion => ({ ...q, key: crypto.randomUUID() });
+// React list keys only need to be unique on this page. (crypto.randomUUID would
+// crash on plain-http pages, where browsers don't provide it.)
+let nextKey = 0;
+const withKey = (q: Question): DraftQuestion => ({ ...q, key: `q${nextKey++}` });
 const blank = (): DraftQuestion => withKey({ q: "", a: ["", ""], c: 0, t: 20 });
 
 const SAVE_DELAY = 800;
@@ -296,10 +300,7 @@ export function QuizEditor({ lang, quiz, token, t }: { lang: Locale; quiz: Edita
         <button
           className="ghost small"
           onClick={() =>
-            navigator.clipboard.writeText(editLink(location.origin, lang, quiz.id, token)).then(
-              () => setCopied(true),
-              () => setCopied(false),
-            )
+            copyText(editLink(location.origin, lang, quiz.id, token)).then(setCopied)
           }
         >
           {copied ? t.host.copied : t.quiz.copyLink}

@@ -10,6 +10,7 @@ import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, ApiError } from "@/lib/client/api";
+import { copyText } from "@/lib/client/copyText";
 import { store } from "@/lib/client/store";
 import { useBrowserValue } from "@/lib/client/useBrowserValue";
 import { useCountdown, useLiveView } from "@/lib/client/useLiveView";
@@ -156,10 +157,7 @@ function Lobby({ view, lang, t, busy, onStart }: { view: HostView; lang: Locale;
         <button
           className="ghost small"
           onClick={() =>
-            navigator.clipboard.writeText(joinUrl).then(
-              () => setCopied(t.host.copied),
-              () => setCopied(t.host.copyFailed),
-            )
+            copyText(joinUrl).then((ok) => setCopied(ok ? t.host.copied : t.host.copyFailed))
           }
         >
           {copied ?? t.host.copyLink}
