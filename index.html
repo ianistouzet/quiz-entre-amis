@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz entre amis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fdf6ec;--ink:#1d1a16;--mute:#6b645a;--g:#d4ec8a;--p:#f3c6de;--y:#f7d468;--b:#b8cdf6;--line:3px solid var(--ink);--sh:6px 6px 0 var(--ink)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.02;margin:0 0 .4em;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;text-align:center}
+h1{font-size:clamp(36px,7vw,68px)}h2{font-size:clamp(26px,4.6vw,46px)}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+button{cursor:pointer;border:var(--line);border-radius:14px;min-height:50px;padding:0 24px;font-weight:900;text-transform:uppercase;background:var(--g);box-shadow:4px 4px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+button.ghost{background:#fff}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+input,select{background:#fff;border:var(--line);border-radius:12px;padding:11px 14px;min-height:48px;width:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 18px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.mark{width:52px;height:52px;border:var(--line);border-radius:14px;background:var(--g);box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;font-weight:900;font-size:28px;transform:rotate(-6deg)}
+.tag{font-weight:800;font-size:14px;text-transform:uppercase}
+.card{background:#fff;border:var(--line);border-radius:22px;box-shadow:var(--sh);padding:22px}
+.hide{display:none!important}.mute{color:var(--mute)}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.center{justify-content:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.deck{display:flex;justify-content:center;gap:clamp(8px,3vw,22px);margin:34px 0 40px}
+.deck div{width:clamp(78px,17vw,150px);aspect-ratio:3/4.2;border:var(--line);border-radius:16px;box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:clamp(34px,6vw,56px)}
+.deck small{font-size:13px;margin-top:12px;text-transform:uppercase}
+.home{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px;align-items:center}
+@media(max-width:800px){.home{grid-template-columns:minmax(0,1fr)}}
+.pin{font-size:clamp(28px,6vw,40px);text-align:center;letter-spacing:.2em;font-weight:900}
+label.l{display:block;font-weight:800;font-size:14px;text-transform:uppercase;margin:14px 0 6px}
+</style>
+<div class="wrap" id="v-home">
+ <div class="top"><div class="mark">?</div><span class="tag">Quiz entre amis</span></div>
+ <div class="home">
+  <div>
+   <h1>Des questions.<br>Un seul gagnant.</h1>
+   <div class="deck"><div style="background:var(--g);transform:rotate(-5deg)">A<small>Réponse</small></div><div style="background:var(--p);transform:translateY(10px)">B<small>Réponse</small></div><div style="background:var(--y);transform:rotate(5deg)">C<small>Réponse</small></div></div>
+   <div class="row center"><button id="b-host">Créer une partie</button><button class="ghost" id="b-edit">Mes questions</button></div>
+  </div>
+  <form class="card" id="f-join">
+   <h2>Rejoindre</h2>
+   <label class="l" for="i-pin">Code PIN</label>
+   <input id="i-pin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+   <label class="l" for="i-name">Ton pseudo</label>
+   <input id="i-name" maxlength="16" autocomplete="nickname" placeholder="Ex. Capitaine Quiz">
+   <button style="width:100%;margin-top:20px">C'est parti</button>
+   <p class="mute" id="join-msg" style="min-height:1.5em;margin:12px 0 0;text-align:center"></p>
+  </form>
+ </div>
+</div>
+
+<style>
+.qed{margin-bottom:22px}
+.qed .ans{display:grid;gap:10px;margin-top:12px}
+.qed .a{display:flex;gap:10px;align-items:center}
+.qed .k{width:44px;height:44px;border:var(--line);border-radius:10px;display:grid;place-items:center;font-weight:900;flex:none}
+.qed input[type=radio]{width:24px;min-height:24px;accent-color:var(--ink);flex:none;margin:0}
+.qed .x{min-height:44px;padding:0 12px;box-shadow:none;background:#fff;flex:none}
+.qed .img{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.qed .img img{height:80px;border:var(--line);border-radius:10px}
+.qed .img label{cursor:pointer}
+.small{min-height:42px;padding:0 14px;font-size:14px}
+.hint{font-size:13px;color:var(--mute)}
+</style>
+<div class="wrap hide" id="v-edit">
+ <div class="top"><div class="mark">?</div><span class="tag">Mes questions</span></div>
+ <h2>Prépare ton quiz</h2>
+ <p class="mute" style="text-align:center">Coche la bonne réponse. Chaque question a de 2 à 4 réponses et une image facultative. Tout reste enregistré dans ce navigateur.</p>
+ <div id="ed-list" style="margin-top:24px"></div>
+ <div class="row center"><button class="ghost" id="b-addq">+ Ajouter une question</button><button class="ghost" id="b-reset">Questions d'exemple</button><button id="b-done">Enregistrer</button></div>
+ <p class="mute" id="ed-msg" style="text-align:center;min-height:1.5em"></p>
+</div>
+
+<style>
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px;align-items:start}
+@media(max-width:800px){.lobby{grid-template-columns:minmax(0,1fr)}}
+#qr{background:#fff;padding:14px;border:var(--line);border-radius:16px;display:inline-block;line-height:0}#qr img,#qr canvas{width:min(240px,64vw)!important;height:auto!important}
+.hpin{font-size:clamp(46px,9vw,86px);font-weight:900;letter-spacing:.06em;line-height:1;background:var(--y);border:var(--line);border-radius:16px;box-shadow:var(--sh);display:inline-block;padding:8px 22px;margin:8px 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;justify-content:center}.chips span{background:#fff;border:var(--line);border-radius:999px;padding:7px 16px;font-weight:800;animation:pop .3s}
+.chips span:nth-child(4n+1){background:var(--g)}.chips span:nth-child(4n+2){background:var(--p)}.chips span:nth-child(4n+3){background:var(--y)}.chips span:nth-child(4n){background:var(--b)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.link{word-break:break-all;font-size:13px}
+</style>
+<div class="wrap hide" id="v-lobby">
+ <div class="top"><div class="mark">?</div><span class="tag">Salle d'attente</span></div>
+ <div class="lobby">
+  <div class="card" style="text-align:center">
+   <div class="tag">Scanne pour jouer</div>
+   <div id="qr" style="margin:14px 0"></div>
+   <div class="tag">ou entre le code</div>
+   <div class="hpin" id="h-pin">------</div>
+   <p class="link mute" id="h-link"></p>
+   <button class="ghost small" id="b-copy">Copier le lien</button>
+  </div>
+  <div style="text-align:center">
+   <h2><span id="h-count">0</span> joueur(s)</h2>
+   <p class="mute" id="h-room">Connexion à la salle…</p>
+   <div class="chips" id="h-players"></div>
+   <div class="row center" style="margin-top:30px"><button id="b-start" disabled>Lancer le quiz</button><button class="ghost" id="b-quit">Annuler</button></div>
+  </div>
+ </div>
+</div>
+
+<style>
+.qtext{font-size:clamp(24px,4.4vw,46px);margin-bottom:22px}
+.qimg{margin:0 auto 24px;max-width:560px;padding:14px}
+.qimg img{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:10px}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.opt{border:var(--line);border-radius:18px;box-shadow:var(--sh);padding:16px 18px;min-height:86px;display:flex;gap:14px;align-items:center;font-size:clamp(17px,2.4vw,26px);font-weight:800;transition:opacity .3s,transform .3s}
+.opt .k{width:46px;height:46px;border:var(--line);border-radius:12px;background:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.opt.dim{opacity:.3}.opt.win{transform:rotate(-1.5deg) scale(1.03)}
+.opt .n{margin-left:auto;font-weight:900;background:#fff;border:var(--line);border-radius:10px;padding:2px 12px}
+.pill{display:inline-block;background:var(--g);border:var(--line);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:8px 22px;font-weight:900;font-size:22px}
+.timer{font-variant-numeric:tabular-nums}
+</style>
+<div class="wrap hide" id="v-q">
+ <div class="top"><div class="mark">?</div><span class="tag" id="q-ans"></span></div>
+ <h2 class="qtext" id="q-text"></h2>
+ <div class="card qimg hide" id="q-img"><img alt="Illustration de la question"></div>
+ <div class="grid4" id="q-opts"></div>
+ <div class="row" style="justify-content:space-between;margin-top:28px"><span class="pill" id="q-num">01 / 08</span><span class="pill timer" id="q-sec" style="background:var(--y)">20</span><div class="row"><button class="ghost small" id="b-skip">Voir la réponse</button><button class="small hide" id="b-next">Classement</button></div></div>
+</div>
+
+<style>
+.board{max-width:720px;margin:0 auto}
+.brow{display:flex;align-items:center;gap:14px;background:#fff;border:var(--line);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:12px 18px;margin-bottom:14px;font-size:20px;font-weight:800;animation:pop .4s backwards}
+.brow .r{width:38px;height:38px;border:var(--line);border-radius:10px;background:var(--y);display:grid;place-items:center;flex:none;font-weight:900}
+.brow .s{margin-left:auto;font-weight:900}.brow small{background:var(--g);border:2px solid var(--ink);border-radius:8px;padding:0 8px;font-size:14px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:30px 0}
+.podium div{width:min(170px,30vw);border:var(--line);border-radius:18px 18px 0 0;box-shadow:var(--sh);text-align:center;padding:16px 8px;font-weight:900;animation:rise .9s backwards}
+.podium em{display:block;font-style:normal;font-size:clamp(16px,2.5vw,24px);overflow-wrap:anywhere}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+</style>
+<div class="wrap hide" id="v-board">
+ <div class="top"><div class="mark">?</div><span class="tag">Classement</span></div>
+ <div class="board">
+  <h2 id="bd-title">Classement</h2>
+  <div class="podium hide" id="bd-podium"></div>
+  <div id="bd-list"></div>
+  <div class="row center" style="margin-top:26px"><button id="b-cont">Question suivante</button><button class="ghost hide" id="b-again">Rejouer</button></div>
+ </div>
+</div>
+
+<style>
+.pl{min-height:100vh;display:flex;flex-direction:column;padding:16px 16px max(18px,env(safe-area-inset-bottom))}
+.pl .top{margin-bottom:12px}
+.pl-mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+.pgrid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px 6px 6px 0}
+.pgrid.n2{grid-template-columns:1fr}
+.pgrid button{height:100%;min-height:110px;border-radius:20px;box-shadow:var(--sh);font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-transform:none}
+.pgrid button .k{font-size:42px;line-height:1}
+.big{font-size:clamp(30px,9vw,48px);font-weight:900;line-height:1.05;text-transform:uppercase}
+.stamp{border:var(--line);border-radius:18px;box-shadow:var(--sh);padding:18px 26px;transform:rotate(-3deg)}
+</style>
+<div class="pl hide" id="v-p">
+ <div class="top"><div class="mark" style="width:44px;height:44px;font-size:22px">?</div><span class="tag"><span id="p-name"></span> · <span id="p-score">0 pt</span></span></div>
+ <div class="pl-mid" id="p-msg"></div>
+ <div class="pgrid hide" id="p-grid"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const COL=['var(--g)','var(--p)','var(--y)','var(--b)'],K='ABCD';
+const SAMPLE=[
+ {q:"Quelle est la capitale de l'Australie ?",a:["Sydney","Canberra","Melbourne","Perth"],c:1,t:20},
+ {q:"Combien de cœurs possède une pieuvre ?",a:["1","3","8"],c:1,t:20},
+ {q:"Mars est surnommée la planète bleue.",a:["Vrai","Faux"],c:1,t:10},
+ {q:"En quelle année l'homme a-t-il marché sur la Lune ?",a:["1965","1969","1972","1959"],c:1,t:20},
+ {q:"Quel est le plus long fleuve de France ?",a:["La Seine","Le Rhône","La Loire"],c:2,t:20},
+ {q:"Quel animal est le plus rapide sur terre ?",a:["Le guépard","Le lion","L'antilope","Le cheval"],c:0,t:15},
+ {q:"Un hexagone a 6 côtés.",a:["Vrai","Faux"],c:0,t:10},
+ {q:"Qui a peint « La Nuit étoilée » ?",a:["Monet","Picasso","Van Gogh","Dalí"],c:2,t:20}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const show=v=>{for(const e of document.querySelectorAll('body>.wrap,body>.pl'))e.classList.toggle('hide',e.id!==v);scrollTo(0,0)};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const clone=x=>JSON.parse(JSON.stringify(x));
+let quiz=ls.get('kq-quiz2',null)||clone(SAMPLE);
+const PFX='bluedotquiz-';
+const baseUrl=()=>location.href.split('#')[0];
+const valid=q=>q.q&&q.a.length>=2&&q.a.every(x=>x)&&q.c<q.a.length;
+
+/* ---------- editor ---------- */
+function renderEd(){
+ $('ed-list').innerHTML=quiz.map((q,i)=>`<div class="card qed" data-i="${i}">
+  <div class="row" style="justify-content:space-between"><span class="pill" style="font-size:16px;padding:4px 14px">${pad(i+1)}</span><div class="row"><select data-f="t" style="width:auto" aria-label="Durée">${[10,15,20,30,45,60].map(s=>`<option ${s==q.t?'selected':''} value="${s}">${s} s</option>`).join('')}</select><button class="ghost small" data-act="delq" aria-label="Supprimer la question">Supprimer</button></div></div>
+  <input data-f="q" value="${esc(q.q)}" placeholder="Ta question" style="margin-top:14px;font-weight:700">
+  <div class="img">${q.img?`<img src="${esc(q.img)}" alt=""><button class="ghost small" data-act="delimg">Retirer l'image</button>`:`<label class="ghost small" style="display:inline-flex;align-items:center;border:var(--line);border-radius:14px;padding:0 14px;min-height:42px;font-weight:900;font-size:14px;text-transform:uppercase;background:#fff">+ Ajouter une image<input type="file" accept="image/*" data-act="img" class="hide"></label><span class="hint">Facultatif</span>`}</div>
+  <div class="ans">${q.a.map((a,j)=>`<div class="a"><span class="k" style="background:${COL[j]}">${K[j]}</span><input type="radio" name="c${i}" value="${j}" ${q.c==j?'checked':''} aria-label="Bonne réponse ${K[j]}"><input data-a="${j}" value="${esc(a)}" placeholder="Réponse ${K[j]}">${q.a.length>2?`<button class="x" data-act="dela" data-j="${j}" aria-label="Supprimer la réponse ${K[j]}">✕</button>`:''}</div>`).join('')}</div>
+  <div class="row" style="margin-top:12px;justify-content:space-between">${q.a.length<4?`<button class="ghost small" data-act="adda">+ Ajouter une réponse</button>`:'<span></span>'}<span class="hint">Coche la bonne réponse</span></div></div>`).join('');
+}
+function readEd(){
+ for(const d of document.querySelectorAll('.qed')){const q=quiz[+d.dataset.i];
+  q.q=d.querySelector('[data-f=q]').value.trim();q.t=+d.querySelector('[data-f=t]').value;
+  q.a=q.a.map((_,j)=>d.querySelector(`[data-a="${j}"]`).value.trim());
+  const r=d.querySelector('input[type=radio]:checked');q.c=r?+r.value:0;}
+}
+function save(){const ok=ls.set('kq-quiz2',quiz);$('ed-msg').textContent=ok?'':"Pas assez de place pour tout enregistrer : utilise des images plus légères.";return ok}
+$('b-edit').onclick=()=>{renderEd();$('ed-msg').textContent='';show('v-edit')};
+$('b-addq').onclick=()=>{readEd();quiz.push({q:'',a:['',''],c:0,t:20});renderEd();save();document.querySelector('.qed:last-child input[data-f=q]').focus()};
+$('b-reset').onclick=()=>{quiz=clone(SAMPLE);renderEd();save()};
+$('ed-list').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b)return;readEd();const i=+b.closest('.qed').dataset.i,q=quiz[i];
+ const act=b.dataset.act;
+ if(act==='delq')quiz.splice(i,1);
+ if(act==='adda'&&q.a.length<4)q.a.push('');
+ if(act==='dela'&&q.a.length>2){const j=+b.dataset.j;q.a.splice(j,1);if(q.c===j)q.c=0;else if(q.c>j)q.c--;}
+ if(act==='delimg')delete q.img;
+ renderEd();save();};
+$('ed-list').onchange=e=>{const f=e.target.closest('input[data-act=img]');if(!f||!f.files[0])return;readEd();const i=+f.closest('.qed').dataset.i;
+ const img=new Image(),url=URL.createObjectURL(f.files[0]);
+ img.onload=()=>{const m=900,s=Math.min(1,m/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+  const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
+  quiz[i].img=cv.toDataURL('image/jpeg',.78);URL.revokeObjectURL(url);renderEd();save();};
+ img.onerror=()=>{$('ed-msg').textContent="Cette image n'a pas pu être lue.";};img.src=url;};
+$('b-done').onclick=()=>{readEd();const bad=quiz.findIndex(q=>!valid(q));
+ if(bad>=0){$('ed-msg').textContent=`Question ${bad+1} : remplis la question et toutes ses réponses (ou supprime les réponses vides).`;return}
+ if(!quiz.length)quiz=clone(SAMPLE);if(save())show('v-home')};
+
+/* ---------- host ---------- */
+let H=null,tick=null;
+const playable=()=>quiz.filter(valid);
+function hostPub(){if(!H)return;for(const c of H.conns){try{c.open&&c.send({type:'st',st:H.st})}catch(e){}}}
+function setSt(p){H.st={...H.st,...p,v:(H.st.v||0)+1};hostPub();}
+$('b-host').onclick=()=>{
+ try{H&&H.peer&&H.peer.destroy()}catch(e){}
+ const qs=playable().length?playable():clone(SAMPLE);
+ const pin=String(Math.floor(100000+Math.random()*900000));
+ H={pin,qs,players:{},answers:{},conns:[],qi:-1,st:{phase:'lobby',pin,total:qs.length}};
+ $('h-pin').textContent=pin;const url=baseUrl()+'#p'+pin;$('h-link').textContent=url;
+ $('qr').innerHTML='';try{new QRCode($('qr'),{text:url,width:520,height:520,colorDark:'#1d1a16',correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR indisponible'}
+ $('h-players').innerHTML='';$('h-count').textContent='0';$('b-start').disabled=true;show('v-lobby');
+ if(!window.Peer){$('h-room').textContent="Connexion temps réel indisponible (bibliothèque non chargée).";return}
+ const me=H,peer=new Peer(PFX+pin);H.peer=peer;
+ peer.on('open',()=>{if(H===me)$('h-room').textContent='Salle ouverte. En attente des joueurs…'});
+ peer.on('error',err=>{if(H!==me)return;if(err.type==='unavailable-id'){$('b-host').click()}else $('h-room').textContent='Souci de connexion : '+err.type+'. Réessaie.'});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+ peer.on('connection',c=>{H.conns.push(c);c.on('open',()=>c.send({type:'st',st:H.st}));c.on('data',m=>onHostMsg(m));c.on('close',()=>{H.conns=H.conns.filter(x=>x!==c)})});
+};
+function onHostMsg(s){
+ if(!H||!s||typeof s!=='object'||!s.id)return;
+ if(!H.players[s.id])H.players[s.id]={name:String(s.name||'Joueur').slice(0,16),score:0,last:0,streak:0};
+ if(s.type==='ans'&&s.ans&&s.ans.q===H.qi&&H.st.phase==='question'&&!H.answers[s.id]){H.answers[s.id]={c:+s.ans.c,ms:Math.max(0,+s.ans.ms||0)};updAnsCount()}
+ if(H.st.phase==='lobby'){const n=Object.values(H.players);$('h-count').textContent=n.length;$('h-players').innerHTML=n.map(p=>`<span>${esc(p.name)}</span>`).join('');$('b-start').disabled=!n.length;}
+}
+function updAnsCount(){const n=Object.keys(H.answers).length,t=Object.keys(H.players).length;$('q-ans').textContent=`${n} / ${t} réponse(s)`;if(n>=t&&t)reveal();}
+$('b-start').onclick=()=>nextQ();
+$('b-quit').onclick=()=>{try{H.peer&&H.peer.destroy()}catch(e){}H=null;show('v-home')};
+$('b-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('h-link').textContent);$('b-copy').textContent='Copié !'}catch(e){$('b-copy').textContent='Copie refusée'}};
+function nextQ(){
+ H.qi++;if(H.qi>=H.qs.length)return final();
+ const q=H.qs[H.qi];H.answers={};
+ $('q-num').textContent=`${pad(H.qi+1)} / ${pad(H.qs.length)}`;$('q-text').textContent=q.q;
+ const im=$('q-img');im.classList.toggle('hide',!q.img);if(q.img)im.querySelector('img').src=q.img;
+ $('q-opts').innerHTML=q.a.map((a,j)=>`<div class="opt" data-j="${j}" style="background:${COL[j]}"><span class="k">${K[j]}</span><span>${esc(a)}</span></div>`).join('');
+ $('b-next').classList.add('hide');$('b-skip').classList.remove('hide');updAnsCount();show('v-q');
+ const end=Date.now()+q.t*1000;
+ setSt({phase:'question',qi:H.qi,a:q.a,t:q.t,correct:null});
+ clearInterval(tick);const tk=()=>{const l=Math.max(0,end-Date.now());$('q-sec').textContent=Math.ceil(l/1000);if(!l)reveal()};tk();tick=setInterval(tk,200);
+}
+function reveal(){
+ if(!H||H.st.phase!=='question')return;clearInterval(tick);
+ const q=H.qs[H.qi],cnt=q.a.map(()=>0),res={};
+ for(const [id,p] of Object.entries(H.players)){const a=H.answers[id];p.last=0;
+  if(a){if(a.c in cnt)cnt[a.c]++;if(a.c===q.c){p.streak++;p.last=Math.round(1000*(1-Math.min(1,a.ms/(q.t*1000))/2))+(p.streak>1?100:0);p.score+=p.last}else p.streak=0}else p.streak=0;
+  res[id]={ok:!!a&&a.c===q.c,pts:p.last,score:p.score,ans:!!a}}
+ rank().forEach((p,i)=>{res[p.id].rank=i+1});
+ for(const o of $('q-opts').children){const j=+o.dataset.j;o.classList.add(j===q.c?'win':'dim');o.insertAdjacentHTML('beforeend',`<span class="n">${cnt[j]}</span>`)}
+ $('b-skip').classList.add('hide');$('b-next').classList.remove('hide');$('q-sec').textContent='0';
+ setSt({phase:'reveal',correct:q.c,res});
+}
+function rank(){return Object.entries(H.players).map(([id,p])=>({id,...p})).sort((a,b)=>b.score-a.score)}
+$('b-skip').onclick=()=>reveal();
+$('b-next').onclick=()=>board(false);
+$('b-again').onclick=()=>{for(const p of Object.values(H.players)){p.score=0;p.streak=0;p.last=0}H.qi=-1;nextQ()};
+function board(fin){
+ const r=rank(),last=H.qi+1>=H.qs.length;
+ $('bd-title').textContent=fin?'Podium final':'Classement';
+ $('bd-podium').classList.toggle('hide',!fin);
+ if(fin){const h=[180,240,140],ord=[1,0,2],c=['var(--p)','var(--y)','var(--b)'];$('bd-podium').innerHTML=ord.map((i,k)=>r[i]?`<div style="height:${h[k]}px;background:${c[k]};animation-delay:${[.6,1.2,0][k]}s"><em>${esc(r[i].name)}</em>${r[i].score} pts<div style="font-size:42px">${i+1}</div></div>`:'').join('')}
+ $('bd-list').innerHTML=r.slice(fin?3:0,fin?20:8).map((p,i)=>`<div class="brow" style="animation-delay:${i*.07}s"><span class="r">${(fin?3:0)+i+1}</span>${esc(p.name)} ${p.last&&!fin?`<small>+${p.last}</small>`:''}<span class="s">${p.score}</span></div>`).join('');
+ $('b-cont').classList.toggle('hide',fin);$('b-again').classList.toggle('hide',!fin);
+ $('b-cont').textContent=last?'Voir le podium':'Question suivante';
+ $('b-cont').onclick=last?()=>final():()=>nextQ();
+ show('v-board');
+ if(!fin)setSt({phase:'board'});
+}
+function final(){const r=rank();board(true);setSt({phase:'end',ranks:Object.fromEntries(r.map((p,i)=>[p.id,i+1]))});}
+
+/* ---------- player ---------- */
+let P=null;
+const myId=(()=>{try{let v=sessionStorage.getItem('kq-id');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('kq-id',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
+$('i-name').value=ls.get('kq-name','');
+const ord=r=>r?r+(r==1?'er':'e'):'';
+$('f-join').onsubmit=e=>{
+ e.preventDefault();const pin=$('i-pin').value.replace(/\D/g,''),name=$('i-name').value.trim();
+ if(pin.length!==6)return $('join-msg').textContent='Le code PIN fait 6 chiffres.';
+ if(!name)return $('join-msg').textContent='Choisis un pseudo.';
+ ls.set('kq-name',name);$('join-msg').textContent='Connexion…';
+ if(!window.Peer)return $('join-msg').textContent="Connexion impossible (bibliothèque non chargée).";
+ try{P&&P.peer&&P.peer.destroy()}catch(e){}
+ const peer=new Peer();
+ P={pin,name,peer,conn:null,score:0,v:-1,qi:-1,shownAt:0,answered:null,seenHost:false};
+ const connect=()=>{const c=peer.connect(PFX+pin,{reliable:true});P.conn=c;
+  c.on('open',()=>{pPres('join');if(!P.seenHost){$('p-name').textContent=name;$('p-score').textContent='0 pt';pmsg('<div class="stamp" style="background:var(--g)"><div class="big">Tu es dedans !</div></div><p class="mute">Regarde l\'écran de l\'hôte, ça va commencer.</p>');show('v-p')}});
+  c.on('data',m=>{if(m&&m.type==='st'&&m.st&&m.st.pin===pin){P.seenHost=true;onSt(m.st)}});
+  c.on('close',()=>{if(P&&P.seenHost)setTimeout(connect,1500)});};
+ peer.on('open',connect);
+ peer.on('error',err=>{if(err.type==='peer-unavailable'&&!P.seenHost)$('join-msg').textContent='Partie introuvable : vérifie le code PIN.';else if(!P.seenHost)$('join-msg').textContent='Souci de connexion : '+err.type});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+};
+function pPres(type){try{P.conn&&P.conn.open&&P.conn.send({type:type||(P.answered?'ans':'join'),pin:P.pin,id:myId,name:P.name,ans:P.answered})}catch(e){}}
+const pmsg=h=>{$('p-msg').innerHTML=h;$('p-msg').classList.remove('hide');$('p-grid').classList.add('hide')};
+const sent='<div class="stamp" style="background:var(--b)"><div class="big">Réponse envoyée</div></div><p class="mute">Suspense…</p>';
+function onSt(st){
+ if(st.v<=P.v)return;P.v=st.v;
+ if(st.phase==='question'){
+  if(P.qi!==st.qi){P.qi=st.qi;P.answered=null;P.shownAt=Date.now();pPres()}
+  if(P.answered)return pmsg(sent);
+  $('p-msg').classList.add('hide');const g=$('p-grid');g.classList.remove('hide');g.classList.toggle('n2',st.a.length===2);
+  g.innerHTML=st.a.map((a,j)=>`<button data-j="${j}" style="background:${COL[j]}"><span class="k">${K[j]}</span><span>${esc(a)}</span></button>`).join('');
+ }else if(st.phase==='reveal'){
+  const r=st.res&&st.res[myId];if(r){P.score=r.score;$('p-score').textContent=r.score+' pts'}
+  pmsg(!r||!r.ans?'<div class="stamp" style="background:#fff"><div class="big">Trop tard !</div></div><p class="mute">Pas de réponse cette fois.</p>':r.ok?`<div class="stamp" style="background:var(--g)"><div class="big">Bien joué !</div><div class="big">+${r.pts}</div></div><p class="mute">Tu es ${ord(r.rank)}</p>`:`<div class="stamp" style="background:var(--p)"><div class="big">Raté</div></div><p class="mute">Tu es ${ord(r.rank)}. La prochaine sera la bonne.</p>`);
+ }else if(st.phase==='board'){pmsg('<div class="stamp" style="background:var(--y)"><div class="big">Classement</div></div><p class="mute">Regarde l\'écran de l\'hôte.</p>');}
+ else if(st.phase==='end'){const rk=st.ranks&&st.ranks[myId];pmsg(`<div class="stamp" style="background:var(--y)"><div class="big">${rk===1?'Victoire !':'Terminé'}</div><div class="big">${ord(rk)}</div></div><p class="mute">${P.score} points</p>`);}
+ else if(st.phase==='lobby'){pmsg('<div class="stamp" style="background:var(--g)"><div class="big">Tu es dedans !</div></div><p class="mute">Ça va commencer.</p>');}
+}
+$('p-grid').onclick=e=>{const b=e.target.closest('button[data-j]');if(!b||!P||P.answered)return;
+ P.answered={q:P.qi,c:+b.dataset.j,ms:Date.now()-P.shownAt};pPres();pmsg(sent);};
+
+const m=location.hash.match(/^#p(\d{6})$/);if(m){$('i-pin').value=m[1];setTimeout(()=>$('i-name').focus(),50)}
+}
+</script>
+</body></html>
