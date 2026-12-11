@@ -1,17 +1,28 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { QuizEditor, type EditorT } from "@/components/editor/QuizEditor";
 import { StatusCard } from "@/components/StatusCard";
 import { TopBar } from "@/components/TopBar";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, ApiError, type EditableQuiz } from "@/lib/client/api";
-import { editLink, keyFromHash, store } from "@/lib/client/store";
+import { keyFromHash, type SavedQuiz, store } from "@/lib/client/store";
 import { useHashValue } from "@/lib/client/useBrowserValue";
 
-type T = Pick<Dictionary, "quiz" | "common" | "host">;
+type T = EditorT;
+
+function Shell({ lang, t, children }: { lang: Locale; t: T; children?: React.ReactNode }) {
+  return (
+    <main className="wrap">
+      <TopBar lang={lang} tag={t.quiz.tag} t={t.common} />
+      {children}
+    </main>
+  );
+}
 
 /** Creates a quiz, then sends the browser to its edit link. */
 export function CreateQuiz({ lang, t }: { lang: Locale; t: T }) {
@@ -31,86 +42,111 @@ export function CreateQuiz({ lang, t }: { lang: Locale; t: T }) {
   }, [lang, router]);
 
   return (
-    <main className="wrap">
-      <TopBar lang={lang} tag={t.quiz.tag} t={t.common} />
-      <StatusCard title={failed ? t.common.comingSoon : t.quiz.creating} />
-    </main>
+    <Shell lang={lang} t={t}>
+      <StatusCard
+        title={failed ? t.quiz.createFailed : t.quiz.creating}
+        href={failed ? `/${lang}` : undefined}
+        linkText={t.common.backHome}
+      />
+    </Shell>
   );
 }
 
-/**
- * The page behind an edit link. For now it shows the quiz and hosts it; the
- * question editor arrives in the next step.
- */
+/** The page behind an edit link: loads the quiz with the key from the URL fragment. */
 export function QuizHome({ lang, id, t }: { lang: Locale; id: string; t: T }) {
-  const router = useRouter();
   const key = useHashValue(keyFromHash);
-  const [quiz, setQuiz] = useState<EditableQuiz | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; quiz: EditableQuiz } | null>(null);
   const [bad, setBad] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
 
-  const open = useCallback(
-    (token: string) =>
-      api.getQuiz(id, token).then(
-        (q) => {
-          setQuiz(q);
-          store.rememberQuiz({ id, token, title: q.title, savedAt: Date.now() });
-        },
-        (e) => setBad(e instanceof ApiError && e.status === 404),
-      ),
-    [id],
-  );
   useEffect(() => {
-    if (key) void open(key);
-  }, [key, open]);
+    if (!key) return;
+    let live = true;
+    api.getQuiz(id, key).then(
+      (quiz) => {
+        if (!live) return;
+        setLoaded({ key, quiz });
+        store.rememberQuiz({ id, token: key, title: quiz.title, savedAt: Date.now() });
+      },
+      (e) => live && setBad(e instanceof ApiError && e.status === 404),
+    );
+    return () => {
+      live = false;
+    };
+  }, [key, id]);
 
-  const host = async () => {
-    if (!key || busy) return;
-    setBusy(true);
-    try {
-      const game = await api.startGame(id, key);
-      store.setHostToken(game.gameId, game.hostToken);
-      router.push(`/${lang}/host/${game.gameId}`);
-    } catch {
-      setBusy(false);
-    }
-  };
+  if (key === null || bad)
+    return (
+      <Shell lang={lang} t={t}>
+        <StatusCard title={t.quiz.badLink} href={`/${lang}`} linkText={t.common.backHome} />
+      </Shell>
+    );
+  if (!loaded || loaded.key !== key) return <Shell lang={lang} t={t} />;
 
-  const shell = (children: React.ReactNode) => (
-    <main className="wrap">
-      <TopBar lang={lang} tag={t.quiz.tag} t={t.common} />
-      {children}
-    </main>
+  return (
+    <Shell lang={lang} t={t}>
+      <QuizEditor key={loaded.key} lang={lang} quiz={loaded.quiz} token={loaded.key} t={t} />
+    </Shell>
   );
+}
 
-  if (key === null || bad) return shell(<StatusCard title={t.quiz.badLink} href={`/${lang}`} linkText={t.common.backHome} />);
-  if (!quiz) return shell(null);
+const readSaved = () => JSON.stringify(store.quizzes());
 
-  return shell(
-    <div className="card" style={{ maxWidth: 640, margin: "20px auto", textAlign: "center" }}>
-      <h2>{quiz.title || t.common.brand}</h2>
-      <p className="mute">{fmt(t.quiz.questionCount, { n: quiz.questions.length })}</p>
-      <p className="mute">{t.quiz.editorSoon}</p>
-      <div className="row center" style={{ marginTop: 20 }}>
-        <button onClick={host} disabled={busy}>
-          {busy ? t.quiz.starting : t.quiz.host}
-        </button>
-        <button
-          className="ghost"
-          onClick={() =>
-            navigator.clipboard.writeText(editLink(location.origin, lang, id, key!)).then(
-              () => setCopied(true),
-              () => setCopied(false),
-            )
-          }
-        >
-          {copied ? t.host.copied : t.quiz.copyLink}
-        </button>
-      </div>
-      <p className="mute" style={{ fontSize: 14, marginTop: 18 }}>
-        {t.quiz.keepLink}
+/** Quizzes this browser has created or opened. */
+export function MyQuizzes({ lang, t }: { lang: Locale; t: Pick<Dictionary, "quizzes" | "home" | "common"> }) {
+  const [list, setList] = useState<SavedQuiz[] | null>(null);
+  useEffect(() => {
+    const id = setTimeout(() => setList(JSON.parse(readSaved()) as SavedQuiz[]), 0);
+    return () => clearTimeout(id);
+  }, []);
+  const date = new Intl.DateTimeFormat(lang, { dateStyle: "medium" });
+
+  return (
+    <main className="wrap" style={{ maxWidth: 760 }}>
+      <TopBar lang={lang} tag={t.quizzes.heading} t={t.common} />
+      <h2>{t.quizzes.heading}</h2>
+      <p className="mute" style={{ textAlign: "center" }}>
+        {t.quizzes.intro}
       </p>
-    </div>,
+      {list?.length === 0 && (
+        <p className="mute" style={{ textAlign: "center" }}>
+          {t.quizzes.empty}
+        </p>
+      )}
+      <ul style={{ listStyle: "none", padding: 0, margin: "24px 0" }}>
+        {list?.map((q) => {
+          const title = q.title || t.quizzes.untitled;
+          return (
+            <li key={q.id} className="card row" style={{ justifyContent: "space-between", marginBottom: 14 }}>
+              <div>
+                <strong>{title}</strong>
+                <div className="mute" style={{ fontSize: 14 }}>
+                  {fmt(t.quizzes.edited, { date: date.format(q.savedAt) })}
+                </div>
+              </div>
+              <div className="row">
+                <Link className="btn small" href={`/${lang}/quiz/${q.id}#key=${q.token}`}>
+                  {t.quizzes.open}
+                </Link>
+                <button
+                  className="ghost small"
+                  aria-label={fmt(t.quizzes.forgetLabel, { title })}
+                  onClick={() => {
+                    store.forgetQuiz(q.id);
+                    setList(store.quizzes());
+                  }}
+                >
+                  {t.quizzes.forget}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="row center">
+        <Link className="btn" href={`/${lang}/quiz/new`}>
+          {t.home.createQuiz}
+        </Link>
+      </div>
+    </main>
   );
 }
